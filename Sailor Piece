@@ -1,0 +1,89 @@
+local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
+local Window = OrionLib:MakeWindow({Name = "Quantum Hub | Sailor Piece", HidePremium = false, SaveConfig = true, ConfigFolder = "QuantumConfig"})
+
+-- [[ MARCH 2026 PROGRESSION DATA ]]
+local Islands = {
+    {Name = "Starter Island", Min = 1, Max = 500, Pos = Vector3.new(100, 50, 100)},
+    {Name = "Jungle Island", Min = 500, Max = 1000, Pos = Vector3.new(-1200, 50, 800)},
+    {Name = "Desert Island", Min = 1000, Max = 2000, Pos = Vector3.new(3000, 50, -500)},
+    {Name = "Snow Island", Min = 2000, Max = 4000, Pos = Vector3.new(-5000, 70, 4000)}
+}
+
+-- [[ VARIABLES ]]
+_G.AutoFarm = false
+_G.FruitESP = false
+_G.AutoQuest = false
+
+-- [[ TABS ]]
+local Main = Window:MakeTab({Name = "Auto Farm", Icon = "rbxassetid://4483345998"})
+local World = Window:MakeTab({Name = "World & Fruit", Icon = "rbxassetid://4483345998"})
+
+-- [[ AUTO FARM LOGIC ]]
+Main:AddToggle({
+    Name = "Auto Level Farm",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoFarm = Value
+        spawn(function()
+            while _G.AutoFarm do
+                -- 1. Find Nearest Mob
+                local target = workspace.Mobs:FindFirstChildOfClass("Model")
+                if target and target:FindFirstChild("HumanoidRootPart") then
+                    -- 2. Tween to Mob (Stay 10 studs above to avoid DMG)
+                    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = target.HumanoidRootPart.CFrame * CFrame.new(0, 10, 0)
+                    -- 3. Auto Click
+                    local tool = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool")
+                    if tool then tool:Activate() end
+                end
+                task.wait(0.1)
+            end
+        end)
+    end    
+})
+
+-- [[ LEVEL HOPPING LOGIC ]]
+Main:AddToggle({
+    Name = "Auto Quest + Island Hop",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoQuest = Value
+        spawn(function()
+            while _G.AutoQuest do
+                local myLvl = game.Players.LocalPlayer.Data.Level.Value
+                for _, island in ipairs(Islands) do
+                    if myLvl >= island.Min and myLvl < island.Max then
+                        -- Check if we are already at the right island
+                        local dist = (game.Players.LocalPlayer.Character.HumanoidRootPart.Position - island.Pos).Magnitude
+                        if dist > 1000 then
+                            print("Next island reached! Traveling to: " .. island.Name)
+                            -- In Sailor Piece 2026, use the Portal Service or a Tween
+                            game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(island.Pos)
+                        end
+                    end
+                end
+                task.wait(5)
+            end
+        end)
+    end
+})
+
+-- [[ FRUIT ESP ]]
+World:AddToggle({
+    Name = "Fruit ESP & Notifier",
+    Default = false,
+    Callback = function(Value)
+        _G.FruitESP = Value
+        if Value then
+            for _, v in pairs(workspace:GetChildren()) do
+                if v:IsA("Tool") and string.find(v.Name, "Fruit") then
+                    OrionLib:MakeNotification({Name = "FRUIT FOUND", Content = "Found: " .. v.Name, Time = 5})
+                    -- Create ESP Box
+                    local b = Instance.new("BoxHandleAdornment", v.Handle)
+                    b.Adornee = v.Handle; b.AlwaysOnTop = true; b.ZIndex = 10; b.Size = v.Handle.Size; b.Color3 = Color3.new(1,0,0); b.Transparency = 0.5
+                end
+            end
+        end
+    end
+})
+
+OrionLib:Init()
